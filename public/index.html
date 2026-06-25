@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FF Match Stats Portal</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0a0c10;
+    --surface: #111418;
+    --surface2: #181c22;
+    --border: #252a33;
+    --gold: #f5c518;
+    --gold2: #e0a800;
+    --red: #e84040;
+    --green: #3ddc84;
+    --blue: #4fc3f7;
+    --text: #e8eaf0;
+    --muted: #7a8494;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; min-height: 100vh; }
+
+  header {
+    background: linear-gradient(135deg, #0d0f14 0%, #1a1200 100%);
+    border-bottom: 2px solid var(--gold);
+    padding: 14px 24px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .logo-text { font-family: 'Rajdhani', sans-serif; font-size: 22px; font-weight: 700; letter-spacing: 2px; color: var(--gold); }
+  .logo-sub { font-size: 11px; color: var(--muted); letter-spacing: 3px; text-transform: uppercase; }
+
+  .search-section { padding: 32px 24px 20px; max-width: 900px; margin: 0 auto; }
+  .search-label { font-size: 12px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; }
+  .search-row { display: flex; gap: 10px; }
+  .search-input {
+    flex: 1; background: var(--surface); border: 1.5px solid var(--border);
+    color: var(--text); font-family: 'Inter', sans-serif; font-size: 15px;
+    padding: 12px 16px; border-radius: 6px; outline: none; transition: border-color .2s;
+  }
+  .search-input:focus { border-color: var(--gold); }
+  .search-input::placeholder { color: var(--muted); }
+  .search-btn {
+    background: var(--gold); color: #000; font-family: 'Rajdhani', sans-serif;
+    font-size: 16px; font-weight: 700; letter-spacing: 1px; padding: 12px 28px;
+    border: none; border-radius: 6px; cursor: pointer; transition: background .2s; white-space: nowrap;
+  }
+  .search-btn:hover { background: var(--gold2); }
+  .search-btn:disabled { background: #444; color: #888; cursor: not-allowed; }
+
+  #status-msg { max-width: 900px; margin: 0 auto; padding: 0 24px 16px; font-size: 13px; color: var(--muted); min-height: 20px; }
+  .err { color: var(--red) !important; }
+
+  #portal-content { max-width: 900px; margin: 0 auto; padding: 0 24px 48px; display: none; }
+
+  .match-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-top: 3px solid var(--gold); border-radius: 8px;
+    padding: 20px 24px; margin-bottom: 20px;
+  }
+  .card-title {
+    font-family: 'Rajdhani', sans-serif; font-size: 14px; font-weight: 700;
+    color: var(--gold); letter-spacing: 2px; text-transform: uppercase;
+    margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+  }
+  .info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+  .info-item label { display: block; font-size: 10px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 4px; }
+  .info-item span { font-size: 14px; font-weight: 500; color: var(--text); }
+
+  .tabs { display: flex; gap: 4px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tab-btn {
+    background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    font-family: 'Rajdhani', sans-serif; font-size: 14px; font-weight: 600;
+    letter-spacing: 1px; padding: 8px 18px; border-radius: 4px; cursor: pointer; transition: all .15s;
+  }
+  .tab-btn:hover { border-color: var(--gold); color: var(--text); }
+  .tab-btn.active { background: var(--gold); color: #000; border-color: var(--gold); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .table-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  thead { background: var(--surface2); }
+  thead th {
+    padding: 10px 12px; text-align: left; font-family: 'Rajdhani', sans-serif;
+    font-size: 11px; font-weight: 700; color: var(--gold); letter-spacing: 1.5px;
+    text-transform: uppercase; white-space: nowrap; border-bottom: 1px solid var(--border);
+  }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface2); }
+  tbody td { padding: 9px 12px; color: var(--text); white-space: nowrap; }
+  .rank-1 td:first-child { border-left: 3px solid var(--gold); }
+  .rank-2 td:first-child { border-left: 3px solid #9e9e9e; }
+  .rank-3 td:first-child { border-left: 3px solid #cd7f32; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; background: rgba(245,197,24,.12); color: var(--gold); }
+  .booyah { color: var(--gold); font-weight: 700; }
+
+  .section-label {
+    font-family: 'Rajdhani', sans-serif; font-size: 13px; font-weight: 700;
+    color: var(--gold); letter-spacing: 2px; text-transform: uppercase;
+    margin: 18px 0 10px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div style="font-size:28px">🔥</div>
+  <div>
+    <div class="logo-text">FREE FIRE MATCH STATS</div>
+    <div class="logo-sub">Tournament Portal</div>
+  </div>
+</header>
+
+<div class="search-section">
+  <div class="search-label">Match ID দাও</div>
+  <div class="search-row">
+    <input class="search-input" id="matchId" type="text" placeholder="e.g. 2029628081896693760" />
+    <button class="search-btn" id="searchBtn" onclick="fetchMatch()">SEARCH</button>
+  </div>
+</div>
+
+<div id="status-msg"></div>
+<div id="portal-content"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+// ✅ Proxy function — Netlify এ deploy হলে এটাই কাজ করবে
+const PROXY = '/.netlify/functions/proxy';
+
+function b64(str) { return btoa(str); }
+
+function setStatus(msg, isErr = false) {
+  const el = document.getElementById('status-msg');
+  el.textContent = msg;
+  el.className = isErr ? 'err' : '';
+}
+
+async function fetchMatch() {
+  const rawId = document.getElementById('matchId').value.trim();
+  if (!rawId) { setStatus('Match ID দাও', true); return; }
+
+  const btn = document.getElementById('searchBtn');
+  btn.disabled = true; btn.textContent = 'Loading...';
+  setStatus('🔍 Searching match...');
+  document.getElementById('portal-content').style.display = 'none';
+
+  try {
+    // Step 1: search match list
+    const searchPath = `/api/match/list?search=${encodeURIComponent(rawId)}&page=1&size=10`;
+    const searchRes = await fetch(`${PROXY}?path=${encodeURIComponent(searchPath)}`);
+    if (!searchRes.ok) throw new Error('Search failed: ' + searchRes.status);
+
+    const searchJson = await searchRes.json();
+    const list = searchJson?.data?.list || searchJson?.data || [];
+
+    let matchId, singleMatchId;
+
+    if (Array.isArray(list) && list.length > 0) {
+      const match = list[0];
+      // encode as base64 like the site does
+      matchId = b64(String(match.matchId || match.match_id || rawId));
+      singleMatchId = b64(String(match.singleMatchId || match.single_match_id || '-1'));
+    } else {
+      // Fallback: try with raw ID encoded
+      matchId = b64(rawId);
+      singleMatchId = b64('-1');
+    }
+
+    setStatus('⬇️ Downloading match data...');
+
+    // Step 2: download all data
+    const dlPath = `/api/match/download/all?matchId=${encodeURIComponent(matchId)}&singleMatchId=${encodeURIComponent(singleMatchId)}`;
+    const dlRes = await fetch(`${PROXY}?path=${encodeURIComponent(dlPath)}`);
+
+    if (!dlRes.ok) {
+      // Try alternate download path
+      const dlPath2 = `/api/match/download?matchId=${encodeURIComponent(matchId)}&singleMatchId=${encodeURIComponent(singleMatchId)}&type=all`;
+      const dlRes2 = await fetch(`${PROXY}?path=${encodeURIComponent(dlPath2)}`);
+      if (!dlRes2.ok) throw new Error(`Download failed (${dlRes2.status}). Match ID টা ঠিক আছে?`);
+      const blob2 = await dlRes2.blob();
+      setStatus('📦 Processing...');
+      await processZip(blob2);
+    } else {
+      const blob = await dlRes.blob();
+      setStatus('📦 Processing...');
+      await processZip(blob);
+    }
+
+  } catch(err) {
+    setStatus('❌ ' + err.message, true);
+  } finally {
+    btn.disabled = false; btn.textContent = 'SEARCH';
+  }
+}
+
+async function processZip(blob) {
+  let zip;
+  try {
+    zip = await JSZip.loadAsync(blob);
+  } catch(e) {
+    // Maybe it's JSON error response
+    const text = await blob.text();
+    let msg = 'ZIP parse failed';
+    try { const j = JSON.parse(text); msg = j.message || j.msg || msg; } catch(_) {}
+    throw new Error(msg);
+  }
+
+  const data = {};
+  for (const [name, file] of Object.entries(zip.files)) {
+    if (file.dir) continue;
+    const fname = name.split('/').pop();
+    const key = fname.replace('.csv', '');
+    const text = await file.async('text');
+    data[key] = parseCSV(text);
+  }
+  renderPortal(data);
+  setStatus('');
+}
+
+function parseCSV(text) {
+  const lines = text.replace(/\r/g, '').trim().split('\n');
+  if (lines.length < 2) return { headers: [], rows: [] };
+  const headers = lines[0].replace(/^\uFEFF/, '').split(',');
+  const rows = lines.slice(1).map(line => {
+    const cols = []; let cur = '', inQ = false;
+    for (let c of line) {
+      if (c === '"') inQ = !inQ;
+      else if (c === ',' && !inQ) { cols.push(cur); cur = ''; }
+      else cur += c;
+    }
+    cols.push(cur);
+    return cols;
+  });
+  return { headers, rows };
+}
+
+function val(row, idx) { return (row[idx] || '-').trim(); }
+
+function renderPortal(data) {
+  const content = document.getElementById('portal-content');
+  content.style.display = 'block';
+
+  // Match Info
+  let matchInfoHTML = '';
+  const mi = data['match_info'];
+  if (mi && mi.rows.length > 0) {
+    const fields = mi.headers.map((col, i) => `
+      <div class="info-item"><label>${col}</label><span>${val(mi.rows[0], i)}</span></div>`).join('');
+    matchInfoHTML = `<div class="match-card"><div class="card-title">📋 Match Info</div><div class="info-grid">${fields}</div></div>`;
+  }
+
+  const teamHTML = buildTable(data['team_data'],
+    ['Match Rank','Team Name','Kill','Damage','Total Score','BOOYAH!','On Target','Headshots','Survival Time','Revival','Medkit Uses'], rankRowClass);
+  const playerHTML = buildTable(data['player_data'],
+    ['Match Rank','Team Name','Player Name','Kill','Damage','Assist','On Target','Headshots','Total Score','Survival Time','Revival']);
+  const weaponHTML = buildTable(data['weapon'],
+    ['Weapon','Kill','Damage','On Target','Headshots','Headshot Accuracy Rate']);
+  const pwHTML = buildTable(data['player_weapon'],
+    ['Player Name','Team Name','Weapon','Kill','Damage','On Target','Headshots','Headshot Accuracy Rate']);
+  const asHTML = buildTable(data['active_skills'],
+    ['Character Name','Skill','Pick Times','Pick Rate','Times']);
+  const psHTML = buildTable(data['passive_skills'],
+    ['Character Name','Skill','Pick Times','Pick Rate']);
+  const petHTML = buildTable(data['pet_skills'],
+    ['Pet Name','Skill','Pick Times','Pick Rate']);
+  const lsHTML = buildTable(data['loadout_skills'],
+    ['Loadout Name','Pick Times','Pick Rate']);
+  const grHTML = buildTable(data['grenade'],
+    ['Grenade Uses','Grenade Kills','Grenade Damage','GlooWall Uses','GlooWall  Destroyed Times','Medkit Uses']);
+
+  content.innerHTML = matchInfoHTML + `
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab(this,'tab-team')">🏆 Teams</button>
+    <button class="tab-btn" onclick="switchTab(this,'tab-player')">👤 Players</button>
+    <button class="tab-btn" onclick="switchTab(this,'tab-weapon')">🔫 Weapons</button>
+    <button class="tab-btn" onclick="switchTab(this,'tab-pw')">🎯 Player Weapons</button>
+    <button class="tab-btn" onclick="switchTab(this,'tab-skills')">⚡ Skills</button>
+    <button class="tab-btn" onclick="switchTab(this,'tab-misc')">🧪 Misc</button>
+  </div>
+  <div id="tab-team" class="tab-panel active">${teamHTML}</div>
+  <div id="tab-player" class="tab-panel">${playerHTML}</div>
+  <div id="tab-weapon" class="tab-panel">${weaponHTML}</div>
+  <div id="tab-pw" class="tab-panel">${pwHTML}</div>
+  <div id="tab-skills" class="tab-panel">
+    <div class="section-label">⚡ Active Skills</div>${asHTML}
+    <div class="section-label">🛡️ Passive Skills</div>${psHTML}
+    <div class="section-label">🐾 Pet Skills</div>${petHTML}
+    <div class="section-label">🎒 Loadout</div>${lsHTML}
+  </div>
+  <div id="tab-misc" class="tab-panel">${grHTML}</div>
+  `;
+}
+
+function buildTable(csvData, wantedCols, rowStyleFn) {
+  if (!csvData || !csvData.rows.length) return '<p style="color:var(--muted);padding:20px">No data</p>';
+  const { headers, rows } = csvData;
+  const cols = wantedCols
+    ? wantedCols.map(c => ({ label: c, idx: headers.findIndex(h => h.trim() === c) })).filter(c => c.idx !== -1)
+    : headers.map((h, i) => ({ label: h, idx: i }));
+  const thead = cols.map(c => `<th>${c.label}</th>`).join('');
+  const tbody = rows.map(row => {
+    const cls = rowStyleFn ? rowStyleFn(row, headers) : '';
+    const tds = cols.map(c => {
+      let v = val(row, c.idx);
+      if (c.label === 'BOOYAH!' && v === '1') v = '<span class="booyah">✓ BOOYAH</span>';
+      if (c.label === 'Match Rank' && ['1','2','3'].includes(v)) v = `<span class="pill">#${v}</span>`;
+      return `<td>${v}</td>`;
+    }).join('');
+    return `<tr class="${cls}">${tds}</tr>`;
+  }).join('');
+  return `<div class="table-wrap"><table><thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table></div>`;
+}
+
+function rankRowClass(row, headers) {
+  const ri = headers.findIndex(h => h.trim() === 'Match Rank');
+  const r = ri !== -1 ? val(row, ri) : '';
+  return r === '1' ? 'rank-1' : r === '2' ? 'rank-2' : r === '3' ? 'rank-3' : '';
+}
+
+function switchTab(btn, id) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(id).classList.add('active');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('matchId').addEventListener('keydown', e => {
+    if (e.key === 'Enter') fetchMatch();
+  });
+});
+</script>
+</body>
+</html>
